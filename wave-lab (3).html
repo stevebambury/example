@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wave Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #f0f4f8;
+      color: #1e3a5f;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: #ffffff;
+      border-bottom: 1px solid #dde4ed;
+      height: 56px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+      box-shadow: 0 1px 4px rgba(30,58,95,0.06);
+      z-index: 10;
+    }
+
+    .header-icon {
+      width: 30px;
+      height: 30px;
+      background: #1e3a5f;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .header-icon svg { display: block; }
+
+    .header h1 {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1e3a5f;
+      letter-spacing: -0.4px;
+    }
+
+    .header-divider {
+      width: 1px;
+      height: 18px;
+      background: #dde4ed;
+    }
+
+    .header-subtitle {
+      font-size: 13px;
+      color: #7a90a8;
+      font-weight: 400;
+    }
+
+    /* ── Canvas area ── */
+    .canvas-wrap {
+      flex: 1;
+      padding: 12px 16px 8px;
+      min-height: 0;
+      position: relative;
+    }
+
+    #waveCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      background: #ffffff;
+      box-shadow: 0 2px 12px rgba(30,58,95,0.08);
+    }
+
+    /* ── Controls panel ── */
+    .controls {
+      background: #ffffff;
+      border-top: 1px solid #dde4ed;
+      padding: 10px 18px 12px;
+      flex-shrink: 0;
+      box-shadow: 0 -1px 6px rgba(30,58,95,0.05);
+    }
+
+    /* Presets + action buttons row */
+    .top-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .section-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: #a0b3c8;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      white-space: nowrap;
+      margin-right: 2px;
+    }
+
+    .preset-btn {
+      padding: 4px 11px;
+      background: #f2f5f9;
+      border: 1px solid #dde4ed;
+      border-radius: 5px;
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      color: #4a6080;
+      cursor: pointer;
+      transition: background 0.13s, color 0.13s, border-color 0.13s;
+      white-space: nowrap;
+    }
+
+    .preset-btn:hover {
+      background: #1e3a5f;
+      color: #ffffff;
+      border-color: #1e3a5f;
+    }
+
+    .preset-sep {
+      flex: 1;
+    }
+
+    .action-btn {
+      padding: 5px 13px;
+      border-radius: 6px;
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.13s ease;
+      white-space: nowrap;
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      color: #4a6080;
+      border: 1.5px solid #dde4ed;
+    }
+
+    .btn-outline:hover {
+      background: #f2f5f9;
+      border-color: #b8c8d8;
+    }
+
+    .btn-solid {
+      background: #1e3a5f;
+      color: #ffffff;
+      border: 1.5px solid #1e3a5f;
+    }
+
+    .btn-solid:hover {
+      background: #274d7e;
+      border-color: #274d7e;
+    }
+
+    .btn-active-state {
+      background: #d97706 !important;
+      border-color: #d97706 !important;
+      color: #ffffff !important;
+    }
+
+    /* Main slider grid */
+    .slider-grid {
+      display: grid;
+      grid-template-columns: 1fr 168px 1fr;
+      gap: 0 12px;
+      align-items: start;
+    }
+
+    .wave-col {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .wave-heading {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 1px;
+    }
+
+    .wave-swatch {
+      width: 28px;
+      height: 3px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .wave-heading-text {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1px;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .slider-lbl {
+      font-size: 10.5px;
+      color: #6e8aA0;
+      font-weight: 500;
+      width: 58px;
+      flex-shrink: 0;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      height: 4px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: #e4ecf4;
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+      transition: transform 0.1s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.25); }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px; height: 16px; border-radius: 50%; border: none;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2); cursor: pointer;
+    }
+
+    .col-a input[type="range"]::-webkit-slider-thumb { background: #FF4757; }
+    .col-a input[type="range"]::-moz-range-thumb { background: #FF4757; }
+    .col-b input[type="range"]::-webkit-slider-thumb { background: #1890FF; }
+    .col-b input[type="range"]::-moz-range-thumb { background: #1890FF; }
+
+    .slider-val {
+      font-size: 11px;
+      font-weight: 600;
+      width: 42px;
+      text-align: right;
+      color: #1e3a5f;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Centre info panel */
+    .info-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px 4px;
+      background: #f7fafd;
+      border-radius: 8px;
+      border: 1px solid #dde4ed;
+    }
+
+    .info-panel-title {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #a0b3c8;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+    }
+
+    .interference-pill {
+      padding: 3px 12px;
+      border-radius: 20px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-align: center;
+      transition: background 0.25s, color 0.25s;
+    }
+
+    .pill-constructive { background: #dcfce7; color: #16a34a; }
+    .pill-destructive  { background: #fee2e2; color: #dc2626; }
+    .pill-partial      { background: #fef3c7; color: #b45309; }
+    .pill-beat         { background: #dbeafe; color: #1d4ed8; }
+    .pill-standing     { background: #ede9fe; color: #5b21b6; }
+
+    .btn-reflection-on {
+      background: #1e3a5f !important;
+      border-color: #1e3a5f !important;
+      color: #ffffff !important;
+    }
+
+    .vis-group {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      border: 1.5px solid #dde4ed;
+      border-radius: 7px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .vis-btn {
+      padding: 5px 10px;
+      background: #ffffff;
+      border: none;
+      border-right: 1px solid #dde4ed;
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      color: #4a6080;
+      cursor: pointer;
+      transition: background 0.13s, color 0.13s;
+      white-space: nowrap;
+    }
+    .vis-btn:last-child { border-right: none; }
+    .vis-btn:hover { background: #f2f5f9; }
+    .vis-btn.hidden-wave {
+      background: #f2f5f9;
+      color: #a0b3c8;
+      text-decoration: line-through;
+    }
+    .reflection-notice {
+      font-size: 11px; color: #7a90a8; font-style: italic;
+      text-align: center; padding: 3px 0 0; display: none;
+    }
+    .reflection-notice.visible { display: block; }
+    .col-b.reflection-locked input[type="range"] { opacity: 0.35; pointer-events: none; }
+    .col-b.reflection-locked .slider-val { opacity: 0.35; }
+
+    .info-stat {
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .info-stat-lbl {
+      font-size: 9.5px;
+      color: #a0b3c8;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: block;
+    }
+
+    .info-stat-val {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1e3a5f;
+      font-variant-numeric: tabular-nums;
+      display: block;
+    }
+
+    .info-row {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<header class="header">
+  <div class="header-icon">
+    <svg width="17" height="17" viewBox="0 0 17 17" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M1 8.5 Q3 3 5 8.5 Q7 14 9 8.5 Q11 3 13 8.5 Q15 14 16 11" stroke="white" stroke-width="1.7" stroke-linecap="round" fill="none"/>
+    </svg>
+  </div>
+  <h1>Wave Lab</h1>
+  <div class="header-divider"></div>
+  <span class="header-subtitle">Explore frequency, amplitude and interference</span>
+</header>
+
+<!-- ── Canvas ── -->
+<div class="canvas-wrap">
+  <canvas id="waveCanvas"></canvas>
+</div>
+
+<!-- ── Controls ── -->
+<div class="controls">
+
+  <!-- Presets + action buttons -->
+  <div class="top-row">
+    <span class="section-label">Presets</span>
+    <button class="preset-btn" onclick="applyPreset('same')">Same Frequency</button>
+    <button class="preset-btn" onclick="applyPreset('opposite')">Opposite Phase</button>
+    <button class="preset-btn" onclick="applyPreset('beat')">Beat Frequency</button>
+    <button class="preset-btn" onclick="applyPreset('complex')">Complex Wave</button>
+    <div class="preset-sep"></div>
+    <span class="section-label">Show</span>
+    <div class="vis-group">
+      <button class="vis-btn" id="visA" onclick="toggleWaveVis('A')">Wave A</button>
+      <button class="vis-btn" id="visB" onclick="toggleWaveVis('B')">Wave B</button>
+      <button class="vis-btn" id="visR" onclick="toggleWaveVis('R')">Resultant</button>
+    </div>
+    <div class="preset-sep"></div>
+    <span class="section-label">Speed</span>
+    <input type="range" id="speedSlider" min="0.05" max="2" step="0.05" value="1"
+           style="width:80px;accent-color:#334f6e;cursor:pointer;"
+           oninput="state.speedMultiplier=+this.value; document.getElementById('speedVal').textContent=parseFloat(this.value).toFixed(2)+'×'">
+    <span id="speedVal" style="font-size:11px;font-weight:600;color:#4a6080;min-width:36px;">1.00×</span>
+    <button class="action-btn btn-outline" id="reflectionBtn" onclick="toggleReflection()">Reflection Mode</button>
+    <button class="action-btn btn-solid" id="freezeBtn" onclick="toggleFreeze()">Freeze</button>
+    <button class="action-btn btn-outline" onclick="resetAll()">Reset</button>
+  </div>
+  <div class="reflection-notice" id="reflectionNotice">
+    Wave B is the reflection of Wave A — travelling in the opposite direction (right → left)
+  </div>
+
+  <!-- Slider grid -->
+  <div class="slider-grid">
+
+    <!-- Wave A -->
+    <div class="wave-col col-a">
+      <div class="wave-heading">
+        <div class="wave-swatch" style="background:#FF4757"></div>
+        <span class="wave-heading-text" style="color:#FF4757">Wave A</span>
+      </div>
+      <div class="slider-row">
+        <span class="slider-lbl">Frequency</span>
+        <input type="range" id="freqA" min="0.5" max="4" step="0.1" value="1">
+        <span class="slider-val" id="freqAVal">1.0 Hz</span>
+      </div>
+      <div class="slider-row">
+        <span class="slider-lbl">Amplitude</span>
+        <input type="range" id="ampA" min="0.1" max="1.0" step="0.05" value="0.5">
+        <span class="slider-val" id="ampAVal">50%</span>
+      </div>
+      <div class="slider-row">
+        <span class="slider-lbl">Phase</span>
+        <input type="range" id="phaseA" min="0" max="360" step="5" value="0">
+        <span class="slider-val" id="phaseAVal">0°</span>
+      </div>
+    </div>
+
+    <!-- Centre info -->
+    <div class="info-panel">
+      <span class="info-panel-title">Resultant</span>
+      <div class="interference-pill pill-partial" id="interferencePill">Partial</div>
+      <div class="info-row">
+        <div class="info-stat">
+          <span class="info-stat-lbl">Peak Amp.</span>
+          <span class="info-stat-val" id="peakAmpVal">—</span>
+        </div>
+        <div class="info-stat">
+          <span class="info-stat-lbl">Phase Diff.</span>
+          <span class="info-stat-val" id="phaseDiffVal">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Wave B -->
+    <div class="wave-col col-b" id="waveBCol">
+      <div class="wave-heading">
+        <div class="wave-swatch" style="background:#1890FF"></div>
+        <span class="wave-heading-text" style="color:#1890FF">Wave B <span id="waveBDir"></span></span>
+      </div>
+      <div class="slider-row">
+        <span class="slider-lbl">Frequency</span>
+        <input type="range" id="freqB" min="0.5" max="4" step="0.1" value="2">
+        <span class="slider-val" id="freqBVal">2.0 Hz</span>
+      </div>
+      <div class="slider-row">
+        <span class="slider-lbl">Amplitude</span>
+        <input type="range" id="ampB" min="0.1" max="1.0" step="0.05" value="0.5">
+        <span class="slider-val" id="ampBVal">50%</span>
+      </div>
+      <div class="slider-row">
+        <span class="slider-lbl">Phase</span>
+        <input type="range" id="phaseB" min="0" max="360" step="5" value="90">
+        <span class="slider-val" id="phaseBVal">90°</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ─── State ───────────────────────────────────────────────────────────────────
+const state = {
+  freqA: 1,   ampA: 0.5,  phaseA: 0,
+  freqB: 2,   ampB: 0.5,  phaseB: 90,
+  frozen: false,
+  showA: true,
+  showB: true,
+  showResultant: true,
+  reflectionMode: false,
+  speedMultiplier: 1.0,
+  t: 0,
+  lastTs: null,
+  raf: null,
+};
+
+// ─── Canvas ──────────────────────────────────────────────────────────────────
+const canvas = document.getElementById('waveCanvas');
+const ctx = canvas.getContext('2d');
+
+const C = {
+  waveA:     '#FF4757',
+  waveB:     '#1890FF',
+  resultant: '#8B5CF6',
+  grid:      '#edf1f7',
+  midline:   '#c8d4e0',
+  axisText:  '#a0b3c8',
+  bg:        '#ffffff',
+};
+
+const T_WINDOW = 4; // seconds of time shown across the canvas width
+
+function resize() {
+  const wrap = canvas.parentElement;
+  canvas.width  = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+}
+
+// Round-rect polyfill for Safari < 15.4
+function rrect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h);
+  ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+}
+
+// y-value for a travelling sinusoidal wave at canvas pixel x, global time t
+function waveAt(x, freq, amp, phaseDeg) {
+  const tx    = (x / canvas.width) * T_WINDOW;
+  const phi   = phaseDeg * Math.PI / 180;
+  return amp * Math.sin(2 * Math.PI * freq * tx - 2 * Math.PI * freq * state.t + phi);
+}
+
+// y-value for a LEFTWARD travelling wave (reflection) — sign on t is reversed
+function waveAtLeft(x, freq, amp) {
+  const tx = (x / canvas.width) * T_WINDOW;
+  return amp * Math.sin(2 * Math.PI * freq * tx + 2 * Math.PI * freq * state.t);
+}
+
+// ─── Draw ─────────────────────────────────────────────────────────────────────
+function draw() {
+  const W = canvas.width;
+  const H = canvas.height;
+  if (W === 0 || H === 0) return;
+
+  const midY  = H * 0.5;
+  const scale = H * 0.36;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // ── Grid ──
+  ctx.strokeStyle = C.grid;
+  ctx.lineWidth = 1;
+
+  // Vertical lines
+  const vLines = 16;
+  for (let i = 0; i <= vLines; i++) {
+    const x = Math.round((i / vLines) * W) + 0.5;
+    ctx.beginPath();
+    ctx.moveTo(x, 18);
+    ctx.lineTo(x, H - 18);
+    ctx.stroke();
+  }
+
+  // Horizontal amplitude lines at ±1, ±0.5, and 0
+  [-1, -0.5, 0, 0.5, 1].forEach(v => {
+    const y = Math.round(midY - v * scale) + 0.5;
+    ctx.beginPath();
+    ctx.moveTo(28, y);
+    ctx.lineTo(W - 28, y);
+    if (v === 0) {
+      ctx.strokeStyle = C.midline;
+      ctx.lineWidth = 1.5;
+    } else {
+      ctx.strokeStyle = C.grid;
+      ctx.lineWidth = 1;
+    }
+    ctx.stroke();
+  });
+
+  // ── Axis labels ──
+  ctx.fillStyle = C.axisText;
+  ctx.font = '500 10.5px Inter';
+
+  // y-axis: "Amplitude" rotated
+  ctx.save();
+  ctx.translate(13, midY);
+  ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = 'center';
+  ctx.fillText('Amplitude', 0, 0);
+  ctx.restore();
+
+  // x-axis: "Time →"
+  ctx.textAlign = 'right';
+  ctx.fillText('Time →', W - 10, H - 5);
+
+  // ── Sample all waves ──
+  const pxA = new Float32Array(W);
+  const pxB = new Float32Array(W);
+  const pxR = new Float32Array(W);
+  let peakR = 0;
+
+  for (let x = 0; x < W; x++) {
+    const yA = waveAt(x, state.freqA, state.ampA, state.phaseA);
+    const yB = state.reflectionMode
+      ? waveAtLeft(x, state.freqA, state.ampA)   // reflection: same freq/amp, leftward
+      : waveAt(x, state.freqB, state.ampB, state.phaseB);
+    pxA[x] = yA;
+    pxB[x] = yB;
+    pxR[x] = yA + yB;
+    const absR = Math.abs(pxR[x]);
+    if (absR > peakR) peakR = absR;
+  }
+
+  // ── In reflection mode: draw node/antinode markers ──
+  if (state.reflectionMode) {
+    const freq = state.freqA;
+    const lambda_px = canvas.width / (freq * T_WINDOW / 1);
+    const halfLambda = lambda_px / 2;
+
+    ctx.font = '600 9px Inter';
+    ctx.textAlign = 'center';
+
+    // Draw Nodes (N) at every half-wavelength — these are the zero-crossings
+    for (let n = 0; n * halfLambda <= W; n++) {
+      const xPos = n * halfLambda;
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(xPos, midY - 8);
+      ctx.lineTo(xPos, midY + 8);
+      ctx.stroke();
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText('N', xPos, midY - 12);
+    }
+
+    // Draw Antinodes (A) halfway between nodes — these are the peaks/troughs
+    for (let n = 0; (n + 0.5) * halfLambda <= W; n++) {
+      const xPos = (n + 0.5) * halfLambda;
+      ctx.strokeStyle = '#a78bfa';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(xPos, midY - 8);
+      ctx.lineTo(xPos, midY + 8);
+      ctx.stroke();
+      ctx.fillStyle = '#a78bfa';
+      ctx.fillText('A', xPos, midY - 12);
+    }
+  }
+
+  // ── Measure label widths for staggering ──
+  ctx.font = '600 10.5px Inter';
+  const pad = 5;
+  const lwR = ctx.measureText(`Resultant  ${peakR.toFixed(2)}`).width + pad * 2;
+  const lwA = ctx.measureText(`Wave A  ${state.ampA.toFixed(2)}`).width + pad * 2;
+
+  const xR = W - 14;
+  const xA = xR - lwR - 10;
+  const xB = xA - lwA - 10;
+
+  // ── Draw Wave A ──
+  if (state.showA) {
+    ctx.beginPath();
+    ctx.strokeStyle = C.waveA;
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    for (let x = 0; x < W; x++) {
+      const y = midY - pxA[x] * scale;
+      x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    const labelA = state.reflectionMode ? 'Wave A →' : 'Wave A';
+    drawLabel(xA, midY - pxA[Math.round(xA)] * scale, labelA, state.ampA, C.waveA);
+  }
+
+  // ── Draw Wave B ──
+  if (state.showB) {
+    ctx.beginPath();
+    ctx.strokeStyle = C.waveB;
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    for (let x = 0; x < W; x++) {
+      const y = midY - pxB[x] * scale;
+      x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    const labelB = state.reflectionMode ? 'Wave B ←' : 'Wave B';
+    const ampB   = state.reflectionMode ? state.ampA : state.ampB;
+    drawLabel(xB, midY - pxB[Math.round(xB)] * scale, labelB, ampB, C.waveB);
+  }
+
+  // ── Draw Resultant ──
+  if (state.showResultant) {
+    ctx.beginPath();
+    ctx.strokeStyle = C.resultant;
+    ctx.lineWidth = 2.8;
+    ctx.lineJoin = 'round';
+    for (let x = 0; x < W; x++) {
+      const y = midY - pxR[x] * scale;
+      x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    drawLabel(xR, midY - pxR[Math.round(xR)] * scale, 'Resultant', peakR, C.resultant);
+  }
+
+  // ── Update info panel ──
+  updateInfo(peakR);
+}
+
+function drawLabel(rightX, waveY, name, peak, color) {
+  const label = `${name}  ${peak.toFixed(2)}`;
+  ctx.font = '600 10.5px Inter';
+  const tw  = ctx.measureText(label).width;
+  const lpad = 5;
+  const bw  = tw + lpad * 2;
+  const bh  = 17;
+  const bx  = rightX - bw - 4;
+  const by  = Math.max(6, Math.min(canvas.height - 6 - bh, waveY - bh / 2));
+
+  // Background pill
+  ctx.fillStyle = 'rgba(255,255,255,0.93)';
+  rrect(bx, by, bw, bh, 4);
+  ctx.fill();
+
+  // Text
+  ctx.fillStyle = color;
+  ctx.textAlign = 'left';
+  ctx.fillText(label, bx + lpad, by + bh * 0.72);
+}
+
+// ─── Interference type calculation ───────────────────────────────────────────
+function updateInfo(peakR) {
+  // Phase difference (absolute, 0–180 range)
+  let pd = ((state.phaseA - state.phaseB) % 360 + 360) % 360;
+  if (pd > 180) pd = 360 - pd;
+
+  document.getElementById('peakAmpVal').textContent = peakR.toFixed(3);
+  document.getElementById('phaseDiffVal').textContent = state.reflectionMode ? '—' : Math.round(pd) + '°';
+
+  const pill = document.getElementById('interferencePill');
+  let label, cls;
+
+  if (state.reflectionMode) {
+    label = 'Standing Wave'; cls = 'pill-standing';
+  } else {
+    const sameFreq = Math.abs(state.freqA - state.freqB) < 0.11;
+    if (sameFreq) {
+      if (pd <= 30)        { label = 'Constructive'; cls = 'pill-constructive'; }
+      else if (pd >= 150)  { label = 'Destructive';  cls = 'pill-destructive';  }
+      else                 { label = 'Partial';       cls = 'pill-partial';      }
+    } else {
+      label = 'Beat Pattern'; cls = 'pill-beat';
+    }
+  }
+
+  pill.textContent = label;
+  pill.className = `interference-pill ${cls}`;
+}
+
+// ─── Animation loop ───────────────────────────────────────────────────────────
+function animate(ts) {
+  if (!state.frozen) {
+    if (state.lastTs !== null) {
+      state.t += ((ts - state.lastTs) / 1000) * state.speedMultiplier;
+    }
+    state.lastTs = ts;
+    draw();
+    state.raf = requestAnimationFrame(animate);
+  }
+}
+
+// ─── Controls ────────────────────────────────────────────────────────────────
+function readSliders() {
+  state.freqA  = parseFloat(document.getElementById('freqA').value);
+  state.ampA   = parseFloat(document.getElementById('ampA').value);
+  state.phaseA = parseFloat(document.getElementById('phaseA').value);
+  state.freqB  = parseFloat(document.getElementById('freqB').value);
+  state.ampB   = parseFloat(document.getElementById('ampB').value);
+  state.phaseB = parseFloat(document.getElementById('phaseB').value);
+}
+
+function refreshDisplayValues() {
+  readSliders();
+  document.getElementById('freqAVal').textContent  = state.freqA.toFixed(1) + ' Hz';
+  document.getElementById('ampAVal').textContent   = Math.round(state.ampA * 100) + '%';
+  document.getElementById('phaseAVal').textContent = Math.round(state.phaseA) + '°';
+  if (state.reflectionMode) {
+    document.getElementById('freqBVal').textContent  = state.freqA.toFixed(1) + ' Hz';
+    document.getElementById('ampBVal').textContent   = Math.round(state.ampA * 100) + '%';
+    document.getElementById('phaseBVal').textContent = '—';
+  } else {
+    document.getElementById('freqBVal').textContent  = state.freqB.toFixed(1) + ' Hz';
+    document.getElementById('ampBVal').textContent   = Math.round(state.ampB * 100) + '%';
+    document.getElementById('phaseBVal').textContent = Math.round(state.phaseB) + '°';
+  }
+  if (state.frozen) draw();
+}
+
+function setSliderValues(va) {
+  document.getElementById('freqA').value  = va.freqA;
+  document.getElementById('ampA').value   = va.ampA;
+  document.getElementById('phaseA').value = va.phaseA;
+  document.getElementById('freqB').value  = va.freqB;
+  document.getElementById('ampB').value   = va.ampB;
+  document.getElementById('phaseB').value = va.phaseB;
+  refreshDisplayValues();
+}
+
+const PRESETS = {
+  same:     { freqA: 1,   ampA: 0.5, phaseA: 0,  freqB: 1,   ampB: 0.5, phaseB: 0   },
+  opposite: { freqA: 1,   ampA: 0.5, phaseA: 0,  freqB: 1,   ampB: 0.5, phaseB: 180 },
+  beat:     { freqA: 1,   ampA: 0.5, phaseA: 0,  freqB: 1.2, ampB: 0.5, phaseB: 0   },
+  complex:  { freqA: 1,   ampA: 0.7, phaseA: 30, freqB: 3,   ampB: 0.35, phaseB: 45  },
+};
+
+function applyPreset(name) {
+  if (PRESETS[name]) setSliderValues(PRESETS[name]);
+}
+
+function resetAll() {
+  setSliderValues({ freqA: 1, ampA: 0.5, phaseA: 0, freqB: 2, ampB: 0.5, phaseB: 90 });
+  state.speedMultiplier = 1.0;
+  document.getElementById('speedSlider').value = 1;
+  document.getElementById('speedVal').textContent = '1.00×';
+}
+
+function toggleFreeze() {
+  state.frozen = !state.frozen;
+  const btn = document.getElementById('freezeBtn');
+  if (state.frozen) {
+    btn.textContent = 'Resume';
+    btn.classList.add('btn-active-state');
+    btn.classList.remove('btn-solid');
+    draw(); // render frozen snapshot
+  } else {
+    btn.textContent = 'Freeze';
+    btn.classList.remove('btn-active-state');
+    btn.classList.add('btn-solid');
+    state.lastTs = null;
+    state.raf = requestAnimationFrame(animate);
+  }
+}
+
+function toggleWaveVis(wave) {
+  if (wave === 'A') state.showA = !state.showA;
+  if (wave === 'B') state.showB = !state.showB;
+  if (wave === 'R') state.showResultant = !state.showResultant;
+
+  document.getElementById('visA').classList.toggle('hidden-wave', !state.showA);
+  document.getElementById('visB').classList.toggle('hidden-wave', !state.showB);
+  document.getElementById('visR').classList.toggle('hidden-wave', !state.showResultant);
+
+  if (state.frozen) draw();
+}
+
+function toggleReflection() {
+  state.reflectionMode = !state.reflectionMode;
+  const btn     = document.getElementById('reflectionBtn');
+  const notice  = document.getElementById('reflectionNotice');
+  const colB    = document.getElementById('waveBCol');
+  const dirSpan = document.getElementById('waveBDir');
+
+  if (state.reflectionMode) {
+    btn.classList.add('btn-reflection-on');
+    btn.classList.remove('btn-outline');
+    notice.classList.add('visible');
+    colB.classList.add('reflection-locked');
+    dirSpan.textContent = '←';
+    // Sync Wave B sliders to match Wave A visually (they're locked anyway)
+    document.getElementById('freqB').value  = state.freqA;
+    document.getElementById('ampB').value   = state.ampA;
+    document.getElementById('phaseB').value = 0;
+    document.getElementById('freqBVal').textContent  = state.freqA.toFixed(1) + ' Hz';
+    document.getElementById('ampBVal').textContent   = Math.round(state.ampA * 100) + '%';
+    document.getElementById('phaseBVal').textContent = '—';
+  } else {
+    btn.classList.remove('btn-reflection-on');
+    btn.classList.add('btn-outline');
+    notice.classList.remove('visible');
+    colB.classList.remove('reflection-locked');
+    dirSpan.textContent = '';
+    refreshDisplayValues();
+  }
+  if (state.frozen) draw();
+}
+
+// Attach all slider listeners
+['freqA', 'ampA', 'phaseA', 'freqB', 'ampB', 'phaseB'].forEach(id => {
+  document.getElementById(id).addEventListener('input', refreshDisplayValues);
+});
+
+// Spacebar → freeze/resume
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && e.target.tagName !== 'INPUT') {
+    e.preventDefault();
+    toggleFreeze();
+  }
+});
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+window.addEventListener('resize', () => { resize(); if (state.frozen) draw(); });
+
+resize();
+refreshDisplayValues();
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
